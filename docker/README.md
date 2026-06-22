@@ -13,15 +13,14 @@ Then edit the two things that must match your setup:
 - **Vault path** — the `volumes:` bind-mount source must point at the same
   Obsidian vault directory Ignis uses. Keep the target as
   `/vaults/ObsidianVault` (that's what the gateway expects via `VAULT_DIR`).
-- **Credentials** — put your model-provider keys in a `.env` file beside the
-  compose file (the service reads `${ANTHROPIC_API_KEY}` / `${OPENAI_API_KEY}`):
-
+- **Credentials** — copy `docker/.env.example` to `docker/.env` and fill in
+  your model-provider keys:
   ```sh
-  # .env  (do not commit)
-  ANTHROPIC_API_KEY=sk-ant-...
-  OPENAI_API_KEY=sk-...
+  cp .env.example .env
+  # edit .env: ANTHROPIC_API_KEY=sk-ant-..., OPENAI_API_KEY=sk-...
   ```
-
+  The service reads `${ANTHROPIC_API_KEY}` / `${OPENAI_API_KEY}`. Do not
+  commit the real `.env`.
 ## 2. Make agent binaries available in the container
 
 The image ships **no** agent binaries — it only has the gateway runtime. Install

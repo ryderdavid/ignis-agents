@@ -21,24 +21,33 @@ active transport SHALL be selected by a plugin setting (`transport`, values
 - **THEN** the plugin surfaces a settings error in the chat view and does not
   attempt to start a session
 
-### Requirement: RemoteWsTransport forwards ACP frames verbatim
+### Requirement: RemoteWsTransport pipes a transparent byte stream to the SDK
 `RemoteWsTransport` SHALL open a WebSocket to `ws://<gatewayUrl>/acp/<id>` (where
-`<id>` is obtained from `POST /sessions`) and forward every ACP JSON-RPC frame
-between the plugin's existing ACP handler and the gateway unchanged. It MUST NOT
-rewrite, reorder, or coalesce frames.
+`<id>` is obtained from `POST /sessions`) and expose a `(WritableStream<Uint8Array>, ReadableStream<Uint8Array>)` pair that the SDK's `ndJsonStream` consumes:
+- The `WritableStream` (input) writes bytes from the SDK to the WebSocket as binary
+  frames.
+- The `ReadableStream` (output) enqueues bytes received as binary WebSocket frames.
+The transport MUST NOT interpret, frame, or rewrite ACP JSON-RPC — it is a byte
+pipe. Text WebSocket frames are gateway control messages (e.g. `agent_exit`).
 
-#### Scenario: Outbound frame forwarded
-- **WHEN** the plugin's ACP handler emits a JSON-RPC frame
-- **THEN** `RemoteWsTransport` sends it as a WebSocket text frame to the gateway
+#### Scenario: Outbound bytes forwarded
+- **WHEN** the SDK's ndJsonStream writes a chunk to the input WritableStream
+- **THEN** `RemoteWsTransport` sends those bytes as a binary WebSocket frame to the
+  gateway
 
-#### Scenario: Inbound frame forwarded
-- **WHEN** the gateway sends a WebSocket text frame
-- **THEN** `RemoteWsTransport` passes the frame to the plugin's ACP handler
-  unchanged
+#### Scenario: Inbound bytes forwarded
+- **WHEN** the gateway sends a binary WebSocket frame
+- **THEN** `RemoteWsTransport` enqueues those bytes into the output ReadableStream
+  for the SDK's ndJsonStream to consume
 
 #### Scenario: Backpressure before socket open
-- **WHEN** the plugin emits a frame before the WebSocket `open` event
-- **THEN** `RemoteWsTransport` buffers the frame and flushes it on `open`
+- **WHEN** the SDK writes a chunk before the WebSocket `open` event
+- **THEN** `RemoteWsTransport` buffers the chunk and flushes it on `open`
+
+#### Scenario: Agent exit control frame
+- **WHEN** the gateway sends a text frame `{"type":"agent_exit","code":N}`
+- **THEN** `RemoteWsTransport` closes the output ReadableStream and surfaces the exit
+  to the AcpClient as an agent exit (code N)
 
 ### Requirement: Plugin creates a gateway session before connecting
 The plugin SHALL call `POST /sessions` on the gateway with the selected agent

@@ -41,8 +41,10 @@ function wsBaseUrl(): string {
 }
 
 describe("ACP bridge e2e", () => {
-  it("round-trips a JSON-RPC frame via cat and reports agent_exit", async () => {
-    // `cat` echoes stdin lines to stdout — a faithful stub for an ACP agent.
+  it("round-trips JSON-RPC bytes via cat and reports agent_exit", async () => {
+    // `cat` echoes stdin bytes to stdout — a faithful stub for an ACP agent
+    // whose JSON-RPC is newline-delimited over stdio. The bridge forwards raw
+    // bytes as binary ws frames; the client reconstructs the byte stream.
     const { id, wsPath } = await createSession({
       transport: "acp",
       cmd: "cat",
@@ -50,14 +52,17 @@ describe("ACP bridge e2e", () => {
     });
 
     const ws = openWs(wsPath);
-    const received: string[] = [];
+    ws.binaryType = "arraybuffer";
+    const received: Uint8Array[] = [];
     const closed: number[] = [];
     await new Promise<void>((resolve, reject) => {
       ws.on("open", () => {
-        ws.send('{"jsonrpc":"2.0","method":"ping","id":1}');
+        ws.send(Buffer.from('{"jsonrpc":"2.0","method":"ping","id":1}\n'));
       });
-      ws.on("message", (data) => {
-        received.push(data.toString());
+      ws.on("message", (data, isBinary) => {
+        if (isBinary) {
+          received.push(new Uint8Array(data as ArrayBuffer));
+        }
       });
       ws.on("close", (code) => {
         closed.push(code);
@@ -66,13 +71,13 @@ describe("ACP bridge e2e", () => {
       ws.on("error", reject);
       // Force the agent to exit by closing stdin after we get the echo.
       setTimeout(() => {
-        // Send EOF by ending the ws → gateway sends shutdown + kills after grace.
         ws.close();
       }, 200);
       setTimeout(() => reject(new Error("timeout")), 5000);
     });
 
-    expect(received.some((m) => m.includes('"method":"ping"'))).toBe(true);
+    const text = Buffer.concat(received).toString("utf8");
+    expect(text).toContain('"method":"ping"');
     expect(closed.length).toBeGreaterThan(0);
   });
 });

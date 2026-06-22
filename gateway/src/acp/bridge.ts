@@ -38,18 +38,13 @@ export function createAcpSessionFactory(deps: AcBridgeDeps) {
       exited: false,
     };
 
-    let stdoutBuffer = "";
-    child.stdout.setEncoding("utf8");
-    child.stdout.on("data", (chunk: string) => {
-      stdoutBuffer += chunk;
-      let nl: number;
-      while ((nl = stdoutBuffer.indexOf("\n")) >= 0) {
-        const line = stdoutBuffer.slice(0, nl);
-        stdoutBuffer = stdoutBuffer.slice(nl + 1);
-        if (line.length === 0) continue;
-        for (const ws of session.clients) {
-          if (ws.readyState === ws.OPEN) ws.send(line);
-        }
+    let stdoutBuffer: Buffer[] = [];
+    child.stdout.on("data", (chunk: Buffer) => {
+      // Forward raw bytes verbatim as binary WebSocket frames. The client
+      // reconstructs the byte stream and runs ndJsonStream on it — same as a
+      // local stdio connection, just moved over the wire.
+      for (const ws of session.clients) {
+        if (ws.readyState === ws.OPEN) ws.send(chunk, { binary: true });
       }
     });
 
@@ -95,16 +90,22 @@ export function attachAcpClient(ws: WebSocket, session: Session, deps: AcBridgeD
   registry.cancelTtl(session);
 
   ws.on("message", (data: Buffer | ArrayBuffer | Buffer[], isBinary: boolean) => {
-    if (isBinary) {
-      logger.warn("acp.binary_frame_ignored", { id: session.id });
+    if (!isBinary) {
+      // Text frames are control messages; the ACP client doesn't send any today,
+      // but ignore gracefully rather than corrupting the agent's stdin.
+      logger.warn("acp.text_frame_ignored", { id: session.id });
       return;
     }
-    const frame = data.toString("utf8");
+    const buf = Buffer.isBuffer(data)
+      ? data
+      : Array.isArray(data)
+        ? Buffer.concat(data)
+        : Buffer.from(data);
     const child = session.child;
     if (child.kind !== "acp") return;
     if (session.exited) return;
     if (child.process.stdin.destroyed) return;
-    child.process.stdin.write(`${frame}\n`);
+    child.process.stdin.write(buf);
   });
 
   ws.on("close", () => {

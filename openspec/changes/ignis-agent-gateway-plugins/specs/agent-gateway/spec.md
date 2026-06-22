@@ -41,21 +41,23 @@ to.
 
 ### Requirement: Gateway bridges ACP JSON-RPC over WebSocket
 The gateway SHALL accept a WebSocket connection at `/acp/:id` for an existing ACP
-session and forward every JSON-RPC frame verbatim between the client and the agent
-process's stdio. The gateway MUST NOT interpret or rewrite ACP frames.
+session and pipe the agent process's stdio as a **transparent byte stream** over
+binary WebSocket frames. The gateway MUST NOT interpret, frame, or rewrite ACP
+JSON-RPC — it forwards raw stdin/stdout bytes so the client can run `ndJsonStream`
+on the reconstructed stream exactly as it would locally. Text WebSocket frames are
+reserved for gateway control messages (e.g. `agent_exit`).
 
-#### Scenario: Client sends a frame, agent receives it
-- **WHEN** the client sends a JSON-RPC frame over `/acp/:id`
-- **THEN** the gateway writes that frame to the agent process's stdin followed by a
-  newline
+#### Scenario: Client sends bytes, agent receives them on stdin
+- **WHEN** the client sends a binary WebSocket frame
+- **THEN** the gateway writes those bytes to the agent process's stdin unchanged
 
-#### Scenario: Agent emits a frame, client receives it
-- **WHEN** the agent process emits a line on stdout
-- **THEN** the gateway sends that line as a WebSocket text frame to the client
+#### Scenario: Agent emits stdout bytes, client receives them
+- **WHEN** the agent process emits bytes on stdout
+- **THEN** the gateway sends those bytes as a binary WebSocket frame to the client
 
 #### Scenario: Agent process exits
 - **WHEN** the agent process exits (stdin EOF or non-zero exit)
-- **THEN** the gateway sends a final control frame
+- **THEN** the gateway sends a text control frame
   `{"type":"agent_exit","code":<n>}` and closes the WebSocket with a normal close
   code
 

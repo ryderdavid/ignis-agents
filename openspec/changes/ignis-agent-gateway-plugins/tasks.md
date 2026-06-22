@@ -86,27 +86,27 @@
 
 ## 12. Agent-chat-remote plugin: fork + transport refactor
 
-- [ ] 12.1 Fork the upstream ACP chat plugin into `plugins/agent-chat-remote/` (preserve git history via `git remote add upstream`)
-- [ ] 12.2 Grep for the spawn call site (`child_process`, `spawn`, `node-pty`, `@anthropic-ai/agent-client`); document its location in `plugins/agent-chat-remote/TRANSPORT_REFACTOR.md`
-- [ ] 12.3 Define `Transport` interface matching the upstream call site's surface (`start`, `send`, `onMessage`, `close`, `onClose`)
-- [ ] 12.4 Extract the existing spawn logic into `StdioTransport` implementing `Transport`; verify desktop behavior is unchanged
-- [ ] 12.5 Implement `RemoteWsTransport`: `POST /sessions` → open ws to `/acp/<id>` → forward frames verbatim with pre-open buffering
-- [ ] 12.6 Add setting `transport` (`stdio` | `remote`) with default `remote` when `gatewayUrl` set, else `stdio`; wire selection at session start
-- [ ] 12.7 Add `gatewayUrl` setting; ensure NO credential fields exist in the settings tab
-- [ ] 12.8 Handle `agent_exit` control frame → show "agent exited (code N)" and disable input; handle abnormal ws close → show "connection lost" with Reconnect button
-- [ ] 12.9 On pane close: send ACP `shutdown`, close ws (remote) or SIGKILL local child after grace (stdio)
+- [x] 12.1 Fork the upstream ACP chat plugin into `plugins/agent-chat-remote/` (preserve git history via `git remote add upstream`)
+- [x] 12.2 Grep for the spawn call site (`child_process`, `spawn`, `node-pty`, `@anthropic-ai/agent-client`); document its location in `plugins/agent-chat-remote/TRANSPORT_REFACTOR.md`
+- [x] 12.3 Define `Transport` interface matching the upstream call site's surface (`start`, `send`, `onMessage`, `close`, `onClose`)
+- [x] 12.4 Extract the existing spawn logic into `StdioTransport` implementing `Transport`; verify desktop behavior is unchanged
+- [x] 12.5 Implement `RemoteWsTransport`: `POST /sessions` → open ws to `/acp/<id>` → forward frames verbatim with pre-open buffering
+- [x] 12.6 Add setting `transport` (`stdio` | `remote`) with default `remote` when `gatewayUrl` set, else `stdio`; wire selection at session start
+- [x] 12.7 Add `gatewayUrl` setting; ensure NO credential fields exist in the settings tab
+- [x] 12.8 Handle `agent_exit` control frame → show "agent exited (code N)" and disable input; handle abnormal ws close → show "connection lost" with Reconnect button
+- [x] 12.9 On pane close: send ACP `shutdown`, close ws (remote) or SIGKILL local child after grace (stdio)
 
 ## 13. Agent-chat-remote plugin: Ignis-load verification
 
-- [ ] 13.1 Verify `StdioTransport` and any `child_process` import are lazy (dynamic `import()` gated on `transport === "stdio"`)
-- [ ] 13.2 Confirm `transport === "remote"` path imports no Node-only modules at module load time
+- [x] 13.1 Verify `StdioTransport` and any `child_process` import are lazy (dynamic `import()` gated on `transport === "stdio"`)
+- [x] 13.2 Confirm `transport === "remote"` path imports no Node-only modules at module load time
 - [ ] 13.3 Manual smoke test under Ignis: install plugin, set gateway URL, start a chat, verify agent runs end-to-end
 - [ ] 13.4 Manual smoke test under desktop Obsidian with `transport=stdio` (regression check on the upstream path)
 
 ## 14. Integration + docs
 
-- [ ] 14.1 Add an end-to-end integration test in `gateway/test/e2e.test.ts`: start gateway, create a term session with `bash -i`, send `echo hi`, assert output; create an acp session with a stub agent script, assert JSON-RPC round-trip
-- [ ] 14.2 Write `docs/quickstart.md`: clone, `docker compose up`, install both plugins, configure gateway URL, open each pane
-- [ ] 14.3 Write `docs/security.md`: single-user threat model, non-root container, no public exposure, where keys live
-- [ ] 14.4 Update the wiki page "Running CLI Agents in Browser-Hosted Obsidian (Ignis)" with a link to this repo and a "shipped, see quickstart" note in the build-brief section
-- [ ] 14.5 Add root `LICENSE` and a `CONTRIBUTING.md` noting the upstream git remote for the chat plugin fork
+- [x] 14.1 Add an end-to-end integration test in `gateway/test/e2e.test.ts`: start gateway, create a term session with `bash -i`, send `echo hi`, assert output; create an acp session with a stub agent script, assert JSON-RPC round-trip
+- [x] 14.2 Write `docs/quickstart.md`: clone, `docker compose up`, install both plugins, configure gateway URL, open each pane
+- [x] 14.3 Write `docs/security.md`: single-user threat model, non-root container, no public exposure, where keys live
+- [x] 14.4 Update the wiki page "Running CLI Agents in Browser-Hosted Obsidian (Ignis)" with a link to this repo and a "shipped, see quickstart" note in the build-brief section
+- [x] 14.5 Add root `LICENSE` and a `CONTRIBUTING.md` noting the upstream git remote for the chat plugin fork

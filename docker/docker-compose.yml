@@ -1,0 +1,45 @@
+# ignis-agent-gateway — Docker Compose service
+#
+# Add this service beside Ignis in your existing Compose stack. It mounts the same
+# vault directory Ignis uses, holds the model-provider credentials in env, and
+# exposes the gateway on the host port you choose (default 7681).
+
+services:
+  ignis-agent-gateway:
+    build:
+      context: ..
+      dockerfile: gateway/Dockerfile
+    image: ignis-agent-gateway:0.1.0
+    container_name: ignis-agent-gateway
+    restart: unless-stopped
+
+    # Bind to localhost only by default. For remote access, put the gateway behind
+    # a VPN / Tailscale / ssh tunnel rather than exposing 0.0.0.0 directly.
+    ports:
+      - "127.0.0.1:7681:7681"
+
+    environment:
+      PORT: "7681"
+      VAULT_DIR: "/vaults/ObsidianVault"
+      SESSION_TTL_MS: "60000"
+      AGENT_SHUTDOWN_GRACE_MS: "5000"
+      LOG_LEVEL: "info"
+      # Allowed agent binaries (comma-separated). Must match what's installed.
+      ALLOWED_AGENTS: "opencode,claude-code,codex,bash,sh"
+      # Credentials — fill these in. NEVER commit real values.
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+
+    volumes:
+      # Same vault mount Ignis uses (read-write so agents can edit notes).
+      - /path/to/your/ObsidianVault:/vaults/ObsidianVault:rw
+      # If your agent binaries live on the host (e.g. installed via npm -g), mount
+      # them so the container can exec them:
+      # - /usr/local/bin/opencode:/usr/local/bin/opencode:ro
+
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

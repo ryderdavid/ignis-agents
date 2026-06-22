@@ -1,0 +1,20 @@
+{
+  "name": "ignis-agents",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Server-side agent gateway + browser-safe Obsidian plugins for running CLI agents (opencode, claude-code, codex) under Ignis-hosted Obsidian.",
+  "license": "MIT",
+  "workspaces": [
+    "gateway",
+    "plugins/terminal-pane"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspace gateway --if-present",
+    "lint": "biome check .",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4"
+  }
+}

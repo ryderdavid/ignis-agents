@@ -1,0 +1,27 @@
+.terminal-pane-view {
+  padding: 0;
+  height: 100%;
+}
+
+.terminal-pane-view .xterm {
+  padding: 6px;
+  height: calc(100% - 12px);
+}
+
+.terminal-pane-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.75);
+  color: var(--text-normal);
+  font-family: var(--font-monospace);
+  z-index: 10;
+  text-align: center;
+  padding: 1em;
+}
+
+.terminal-pane-overlay button {
+  margin-top: 0.75em;
+}

@@ -1,0 +1,9 @@
+{
+  "id": "terminal-pane",
+  "name": "Terminal Pane",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Open an Obsidian leaf with a server-side terminal (xterm.js) streamed from the ignis-agent-gateway. Browser-safe — works under Ignis.",
+  "author": "ignis-agents",
+  "isDesktopOnly": false
+}

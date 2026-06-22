@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+main.js
+*.js
+!esbuild.config.mjs
+!biome.json
+*.js.map
+*.d.ts
+.env
+.env.*
+!.env.example
+.DS_Store
+coverage/
+*.log
